@@ -102,7 +102,7 @@
     .btn { padding:9px 12px; font-size:13.5px; }
     .chips { margin-left:0; } .it .pv { margin-left:0; }
     .kpis { grid-template-columns:1fr 1fr; }
-    table.t { font-size:12px; overflow-wrap:anywhere; } table.t th, table.t td { padding:4px 3px; }
+    table.t { font-size:12px; } table.t th, table.t td { padding:4px 3px; }
     #detail h2 { font-size:19px; }
     details.foot { padding:0 12px; }
   }
@@ -111,7 +111,13 @@
   #report { display:none; }
   .fav .hd select.fst { width:auto; font-size:12px; padding:2px 4px; }
   textarea.fnote { width:100%; min-height:44px; margin-top:6px; font:12.5px system-ui; border:1px solid #c9c9c4; border-radius:6px; padding:5px 7px; resize:vertical; }
-  table.cmp th, table.cmp td { white-space:nowrap; }
+  .flow-table { overflow-x:auto; }
+  .flow-table td { white-space:nowrap; }
+  table.cmp th, table.cmp td { min-width:94px; overflow-wrap:normal; }
+  table.cmp td:first-child { min-width:110px; }
+  .infeasible { color:#b2182b; font-weight:600; }
+  .kpi.infeasible { background:#fce9eb; }
+  .kpi.infeasible span { color:inherit; }
   input[type=text] { font:inherit; padding:6px 8px; border:1px solid #c9c9c4; border-radius:6px; background:#fff; color:var(--ink); width:100%; }
   @media print { body > *:not(#report) { display:none !important; } #report { display:block !important; } }
 </style>
@@ -178,8 +184,8 @@
           <select id="purchase"><option value="used">Segunda mano (ITP autonómico)</option><option value="new">Obra nueva (IVA o IGIC + AJD)</option></select></div>
         <details class="box"><summary>🧾 Fiscalidad (persona física)</summary>
           <div class="row2">
-            <div class="fld"><label for="itp">ITP (compra usada)</label><select id="itp"><option value="auto" selected>Según comunidad</option><option value="4">4 %</option><option value="6">6 %</option><option value="7">7 %</option><option value="8">8 %</option><option value="9">9 %</option><option value="10">10 %</option><option value="11">11 %</option></select></div>
-            <div class="fld hide" id="igicBox"><label for="igic">IGIC (Canarias)</label><select id="igic"><option value="6.5">6,5 % (simulación)</option><option value="7">7 % (general)</option></select></div>
+            <div class="fld" id="itpBox"><label for="itp">ITP (compra usada)</label><select id="itp"><option value="auto" selected>Según comunidad</option><option value="4">4 %</option><option value="6">6 %</option><option value="7">7 %</option><option value="8">8 %</option><option value="9">9 %</option><option value="10">10 %</option><option value="11">11 %</option></select></div>
+            <div class="fld hide" id="igicBox"><label for="igic">IGIC (Canarias)</label><select id="igic"><option value="6.5">6,5 % (simulación)</option><option value="7" selected>7 % (general)</option></select></div>
             <div class="fld"><label for="mtr">Tu tipo marginal IRPF</label><select id="mtr"><option value="0">Sin IRPF (ignorar)</option><option value="19">19 %</option><option value="24">24 %</option><option value="30" selected>30 %</option><option value="37">37 %</option><option value="45">45 %</option><option value="47">47 %</option></select></div>
           </div>
           <div class="row2">
@@ -190,7 +196,7 @@
             <div class="fld"><label for="vac">Vacío / impagos</label><select id="vac"><option value="0">0 meses/año</option><option value="0.5" selected>0,5 meses/año</option><option value="1">1 mes/año</option><option value="2">2 meses/año</option></select></div>
             <div class="fld"><label for="plv">Plusvalía municipal (aprox.)</label><select id="plv"><option value="0">0 %</option><option value="0.5" selected>0,5 % del precio de venta</option><option value="1">1 %</option></select></div>
           </div>
-          <div class="hint">Impuestos de compra orientativos. Hay tramos, reducciones y regímenes especiales. En la Comunitat Valenciana se simula el 10 % de ITP, selecciona el 9 % para el tipo general desde junio de 2026. Obra nueva con IVA del 10 % o IGIC simulado del 6,5 % en Canarias (general del 7 %), más AJD autonómico. Comprueba el régimen local de Ceuta y Melilla. Amortización anual estimada del 3 % sobre la mitad del coste y las mejoras, y del 10 % sobre mobiliario hasta diez años. Revisa las reducciones según fecha y uso del contrato.</div>
+          <div class="hint">Impuestos de compra orientativos. Hay tramos, reducciones y regímenes especiales. En la Comunitat Valenciana se aplica por defecto el ITP general del 9 % desde junio de 2026. La obra nueva incluye IVA del 10 % o, en Canarias, IGIC general del 7 %, más AJD autonómico. Comprueba el régimen local de Ceuta y Melilla. Amortización anual estimada del 3 % sobre la mitad del coste y las mejoras, y del 10 % sobre mobiliario hasta diez años. Revisa las reducciones según fecha y uso del contrato.</div>
         </details>
       </div>
       <details class="box"><summary>⚙️ Supuestos del cálculo</summary>
@@ -288,13 +294,15 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===mo
   selected=null;clearSel();$('detail').innerHTML=EMPTY;['dist','dpoly-fill','dpoly-line','dlab'].forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',mode==='explore'&&$('xDist').checked?'visible':'none'));if(mode==='rank'||mode==='case')runCase();else if(mode==='explore'){clearCase();applyMetric();}};
 $('hideLow').onchange=applyMetric;$('fcVar').onchange=applyMetric;$('fcHor').onchange=applyMetric;
 $('xMer').onchange=e=>map.setLayoutProperty('stores','visibility',e.target.checked?'visible':'none');
+function syncPurchaseFields(){
+  const isNew=$('purchase').value==='new';
+  $('itpBox').classList.toggle('hide',isNew);
+  $('igicBox').classList.toggle('hide',!isNew);
+}
+syncPurchaseFields();
 ['rental','purchase','igic','cap','fin','sz','minpop','rate','yrs','gc','ga','hz','maxp','zone','okConf','mscn','itp','mtr','red','infl','vac','plv'].forEach(id=>{$(id).onchange=()=>{
   if(id==='rental')$('red').value=Investment.reduction($('rental').value);
-  if(id==='purchase'){
-    const isNew=$('purchase').value==='new';
-    $('itp').parentElement.classList.toggle('hide',isNew);
-    $('igicBox').classList.toggle('hide',!isNew);
-  }
+  if(id==='purchase')syncPurchaseFields();
   runCase();if(selected){const r=BYCODE.get(selected);if(r)showDetail(r);}};});
 $('rate').oninput=()=>{clearTimeout(window._rt);window._rt=setTimeout(()=>{runCase();if(selected){const r=BYCODE.get(selected);if(r)showDetail(r);}},400);};
 
@@ -429,7 +437,8 @@ function showDetail(r){
   const B=(t,c)=>`<span class="bd">${t} ${CONF[c]}</span>`;
   const badges=f?`<div class="badges">${B('Precio',f[10])}${B('Previsión precio',f[11])}${B('Población',f[12])}</div>`:'';
   const kp=(v,l)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
-  const kpis=f?`<div class="kpis k4">${kp((f[3]?'':'≈ ')+fmt(f[0])+' €/m²',f[3]?'Precio 2025 · INE oficial':'Precio 2025 · estimado')}${kp(fmt(f[0]*S)+' €','Media para '+S+' m²')}${kp(P(gOf(code,5)*100)+'/año','Precio previsto, 5 años')}${kp(P(f[8])+'/año','Población prevista, 5 años')}</div>`:'';
+  const unvalidated=f?.[11]===0;
+  const kpis=f?`<div class="kpis k4">${kp((f[3]?'':'≈ ')+fmt(f[0])+' €/m²',f[3]?'Precio 2025 · INE oficial':'Precio 2025 · estimado')}${kp(fmt(f[0]*S)+' €','Media para '+S+' m²')}${kp((unvalidated?'≈ ':'')+P(gOf(code,5)*100)+'/año',unvalidated?'Escenario 5 años · no validada':'Escenario precio, 5 años')}${kp(P(f[8])+'/año','Población prevista, 5 años')}</div>`:'';
   const priceH=f?`<div class="sec"><h3>🏷️ Precio de compraventa</h3><table class="t">
     <tr><td>€/m² 2025</td><td><b>${f[3]?fmt(f[0])+' € (INE, oficial)':'≈ '+fmt(f[0])+' € (estimado)'}</b></td></tr>
     ${f[3]?'':`<tr><td>Rango probable (80 %)</td><td>${fmt(f[1])} – ${fmt(f[2])} €/m²</td></tr>`}
@@ -437,10 +446,10 @@ function showDetail(r){
   const fcH=f?`<div class="sec"><h3>🔮 Previsión anual</h3><table class="t"><tr><th></th><th>3 años</th><th>5 años</th><th>10 años</th><th>Confianza</th></tr>
     <tr><td>Precio*</td><td>${P(gOf(code,3)*100)}</td><td>${P(gOf(code,5)*100)}</td><td>${P(gOf(code,10)*100)}</td><td>${CONF[f[11]]}</td></tr>
     <tr><td>Población</td><td>${P(f[7])}</td><td>${P(f[8])}</td><td>${P(f[9])}</td><td>${CONF[f[12]]}</td></tr></table>
-    <div class="hint">*Con el escenario de mercado «${$('mscn').selectedOptions[0].text.split(':')[0]}» (${f1(+$('mscn').value)} %/año de media) más el diferencial previsto del municipio.</div></div>`:'';
+    <div class="hint">*Con el escenario de mercado «${$('mscn').selectedOptions[0].text.split(':')[0]}» (${f1(+$('mscn').value)} %/año de media) más el diferencial previsto del municipio. Puedes cambiar el escenario en «Ranking» o «Mi caso».</div></div>`:'';
   const invH=mode!=='case'&&dd?`<div class="sec"><h3>💶 Si compras (${S} m², hipoteca ${Math.round(+$('fin').value*100)} %)</h3><table class="t">
     <tr><td>Precio + gastos de compra</td><td>${fmt(dd.price)} € + ${fmt(dd.costs)} € = <b>${fmt(dd.price+dd.costs)} €</b></td></tr>
-    <tr><td>Alquiler mínimo para cubrir cuota y gastos</td><td><b>${minimum(bb)}</b></td></tr></table>
+    <tr><td>Alquiler mínimo (cuota + gastos, antes de IRPF)</td><td><b>${minimum(bb)}</b></td></tr></table>
     <table class="t" style="margin-top:6px"><tr><th>Valor en ${H} años</th><th>Pesimista</th><th>Base</th><th>Optimista</th></tr><tr><td></td>${dd.sc.map(x=>`<td>${fmt(x.val)} €</td>`).join('')}</tr></table>
     <div class="btns"><button class="btn pri" onclick="toCase('${code}')">🎯 Analizar como mi caso (con tu alquiler)</button></div></div>`:'';
   const sigH=`<div class="sec"><h3>📡 Señales de la zona</h3><table class="t">
@@ -486,25 +495,35 @@ function rentBox(code){const f=FC[code],D=DEAL[code]||{},sz=D.sz||+$('sz').value
   <div class="fld"><label for="dFurniture">Mobiliario (€)</label><input type="text" inputmode="numeric" id="dFurniture" value="${D.furniture?fmt(D.furniture):''}" placeholder="0" onchange="setDeal('${code}','furniture',this.value)"></div></div><div>
   <div class="fld"><label for="rentIn">Alquiler esperado (€/mes)</label><input type="text" inputmode="numeric" id="rentIn" value="${v?fmt(v):''}" placeholder="p. ej. 1100" onchange="setDeal('${code}','rent',this.value)"></div></div>
   <table class="t"><tr><td>€/m² de tu piso vs. media del municipio</td><td><b>${diff==null?'—':fmt((D.price||mprice)/sz)+' € · '+(diff>=0?'+':'')+diff.toFixed(0)+' %'}</b> ${diff==null?'':diff>10?'🔴':diff<-10?'🟢':'🟡'}</td></tr>
-  <tr><td>Alquiler mínimo para cubrir cuota y gastos</td><td><b>${minimum(b)}</b></td></tr></table>
+  <tr><td>Alquiler mínimo (cuota + gastos, antes de IRPF)</td><td><b>${minimum(b)}</b></td></tr></table>
   <div class="btns"><button class="btn ${fv?'':'pri'}" onclick="saveFav('${code}')">${fv?'★ Actualizar favorito':'☆ Guardar en favoritos'}</button></div>
   ${v?'':'<div class="hint">👉 Introduce el alquiler para ver flujos, TIR, estrés e informe. Para estimarlo, busca anuncios parecidos en «🔑 Alquileres en la zona».</div>'}</div>`;}
 function analysisHTML(code,e){const r1=e.rows[0],S=stress(code),T=tornado(code),Y=e.rows;
   const yr=Y.length<=6?Y:[...Y.slice(0,3),null,...Y.slice(-2)];
   return `<div class="sec"><h3>🧮 Análisis de la operación (${e.sz} m², ${e.H} años, tras impuestos)</h3>
   <div class="kpis"><div class="kpi"><b>${pc(e.irr)}</b><span>TIR anual sobre tu dinero</span></div><div class="kpi"><b>${pc(e.coc)}</b><span>Rentab. en efectivo, año 1</span></div><div class="kpi"><b>${e.dscr==null?'—':f1(e.dscr)}</b><span>Cobertura de la cuota</span></div>
-  <div class="kpi"><b>${pc(e.yoc)}</b><span>Rentab. neta s/coste</span></div><div class="kpi"><b>${pc(e.be)}</b><span>Ocupación de equilibrio</span></div><div class="kpi"><b>×${f1(e.multiple)}</b><span>Múltiplo del capital</span></div></div>
+  <div class="kpi"><b>${pc(e.yoc)}</b><span>Rentab. neta s/coste</span></div><div class="kpi${e.be>100?' infeasible':''}"><b>${pc(e.be)}</b><span>Ocupación de equilibrio</span></div><div class="kpi"><b>×${f1(e.multiple)}</b><span>Múltiplo del capital</span></div></div>
+  ${e.be>100?'<div class="infeasible" role="alert">Ni con el 100 % de ocupación se cubren la cuota y los gastos antes de IRPF.</div>':''}
+  <div class="hint">
+    <b>TIR</b> es la rentabilidad anual total tras impuestos, incluida la venta.
+    La <b>rentabilidad en efectivo</b> divide el flujo del primer año tras hipoteca e IRPF entre el capital aportado.
+    La <b>rentabilidad neta sobre coste</b> divide el alquiler cobrado menos gastos entre la inversión total, antes de deuda e IRPF.
+    La <b>cobertura</b> divide el alquiler cobrado menos gastos entre las cuotas, antes de IRPF.
+    La <b>ocupación de equilibrio</b> es el porcentaje del año que necesitas alquilar para cubrir cuota y gastos antes de IRPF.
+  </div>
   <table class="t"><tr><td>Precio vivienda (${e.sz} m²)</td><td>${eur(e.price)}</td></tr><tr><td>${e.tax.label} (${e.tax.percent.toLocaleString("es-ES")} %) + notaría, registro…</td><td>${eur(e.costs)}</td></tr>${e.capex?`<tr><td>Reforma</td><td>${eur(e.capex)}</td></tr>`:''}${e.furniture?`<tr><td>Mobiliario</td><td>${eur(e.furniture)}</td></tr>`:''}<tr><td>Hipoteca</td><td>${eur(e.loan)}</td></tr><tr><td><b>Pones tú</b></td><td><b>${eur(e.equity)}</b></td></tr><tr><td>Cuota mensual</td><td>${eur(e.pay)}</td></tr></table>
-  <h3 style="margin-top:10px">📅 Flujos por año</h3><table class="t"><tr><th>Año</th><th>Alquiler</th><th>Gastos</th><th>Hipoteca</th><th>IRPF</th><th>Flujo</th></tr>
+  <h3 style="margin-top:10px">📅 Flujos por año</h3><div class="flow-table"><table class="t"><tr><th>Año</th><th>Alquiler cobrado</th><th>Gastos (s/ bruto)</th><th>Hipoteca</th><th>IRPF</th><th>Flujo</th></tr>
   ${yr.map(x=>x?`<tr><td>${x.y}</td><td>${fmt(x.rent)}</td><td>−${fmt(x.opex)}</td><td>−${fmt(x.int+x.prin)}</td><td>−${fmt(x.tax)}</td><td><b>${x.cf>=0?'+':''}${fmt(x.cf)}</b></td></tr>`:'<tr><td>…</td><td></td><td></td><td></td><td></td><td></td></tr>').join('')}</table>
+  </div><div class="hint">El alquiler cobrado descuenta los meses de vacío. Los gastos se calculan sobre la renta bruta potencial de los doce meses.</div>
   <table class="t" style="margin-top:6px"><tr><td>Venta año ${e.H} (${pc(e.g*100)}/año)</td><td>${eur(e.sale)}</td></tr><tr><td>Gastos de venta y plusvalía municipal</td><td>−${eur(e.saleCost)}</td></tr><tr><td>IRPF sobre la ganancia</td><td>−${eur(e.gtax)}</td></tr><tr><td>Hipoteca pendiente</td><td>−${eur(e.bal)}</td></tr><tr><td><b>Te queda al vender</b></td><td><b>${eur(e.endEq)}</b></td></tr></table>
   <h3 style="margin-top:10px">🧪 Pruebas de estrés</h3><table class="t"><tr><th>Escenario</th><th>TIR</th><th>Flujo/mes año 1</th><th>Cobertura</th></tr>${S.map(x=>`<tr><td>${x.t}</td><td>${pc(x.irr)}</td><td>${x.cf>=0?'+':''}${fmt(x.cf)} €</td><td>${x.dscr==null?'—':f1(x.dscr)}</td></tr>`).join('')}</table>
   <h3 style="margin-top:10px">🎚️ Qué variable pesa más</h3>${tornadoSVG(T)}
   <div class="btns"><button class="btn pri" onclick="downloadReport('${code}')">⬇️ Descargar informe</button><button class="btn" onclick="printReport('${code}')">🖨️ Imprimir</button></div><div class="hint">El informe se descarga como página HTML: ábrelo y usa «Imprimir → Guardar como PDF».</div>
-  <div class="hint">Cobertura = (alquiler − gastos) / cuota; los bancos suelen pedir ≥ 1,2. Ocupación de equilibrio = % del año que necesitas alquilado para cubrir gastos y cuota. ⚠️ Estimación con datos públicos; no es asesoramiento financiero ni fiscal.</div></div>`;}
+  <div class="hint">⚠️ Estimación con datos públicos; no es asesoramiento financiero ni fiscal.</div></div>`;}
 function reportHTML(code){const r=BYCODE.get(code),e=engine(code),f=FC[code],iv=INV[code],S=stress(code),T=tornado(code);let img='';try{img=map.getCanvas().toDataURL('image/jpeg',.8);}catch(_){}
   const sel=id=>{const x=$(id);return x.selectedOptions?x.selectedOptions[0].text:x.value;};
-  return Report.reportHTML({r,e,f,iv,S,img,sel,chart:tornadoSVG(T)});
+  const priceRates=[3,5,10].map(h=>gOf(code,h)*100);
+  return Report.reportHTML({r,e,f,iv,S,img,sel,chart:tornadoSVG(T),priceRates});
 }
 function printReport(code){const h=reportHTML(code);const rep=$('report');rep.innerHTML=h.replace(/^[\s\S]*<body>/,'').replace(/<\/body>[\s\S]*$/,'')+'<style>'+(h.match(/<style>([\s\S]*?)<\/style>/)||['',''])[1].replace(/body\{/,'#report{')+'</style>';
   try{window.print();}catch(_){downloadReport(code);} }
@@ -527,10 +546,30 @@ let favBusy=Promise.resolve();
 function favPersist(){const items=FAVS.map(({_t,...item})=>item);favBusy=favBusy.then(async()=>{if(FST.db){try{await FST.db.doc('data/users/'+FST.uid+'/favs').set({items});return;}catch(e){alertMsg('No se pudo guardar en la nube ('+(e&&e.code||'error')+'); se guarda en este navegador.');FST.db=null;FST.mode='local';}}try{localStorage.setItem('favs',JSON.stringify(items));}catch(_){alertMsg('No se pudieron guardar los favoritos. Exporta una copia JSON.');}});}
 function saveFav(code){const D=DEAL[code]||{},r=BYCODE.get(code);let fv=FAVS.find(x=>x.code===code);
   if(!fv){fv={id:code+'-'+Date.now().toString(36),code,status:'interesa',notes:'',ts:Date.now()};FAVS.unshift(fv);}
-  Object.assign(fv,{price:D.price||null,sz:D.sz||+$('sz').value,furniture:D.furniture||null,capex:D.capex||null,rent:D.rent||null,upd:Date.now()});favPersist();renderFavs();alertMsg('★ '+r[1]+' guardado en favoritos');showDetail(r);}
+  Object.assign(fv,{rental:$('rental').value,purchase:$('purchase').value,red:+$('red').value,
+    price:D.price||null,sz:D.sz||+$('sz').value,furniture:D.furniture||null,capex:D.capex||null,rent:D.rent||null,upd:Date.now()});favPersist();renderFavs();alertMsg('★ '+r[1]+' guardado en favoritos');showDetail(r);}
 function delFav(id){FAVS=FAVS.filter(x=>x.id!==id);favPersist();renderFavs();}
 function favSet(id,k,v){const f=FAVS.find(x=>x.id===id);if(!f)return;f[k]=v;clearTimeout(f._t);f._t=setTimeout(()=>{favPersist();},600);if(k==='status')renderFavs();}
-function openFav(id){const f=FAVS.find(x=>x.id===id);if(!f)return;DEAL[f.code]={price:f.price||undefined,sz:f.sz||undefined,furniture:f.furniture||undefined,capex:f.capex||undefined,rent:f.rent||undefined};toCase(f.code);}
+function favoriteSettings(f){
+  // Los registros anteriores a los selectores heredan los supuestos actuales.
+  const rental=f.rental??$('rental').value, purchase=f.purchase??$('purchase').value;
+  const red=f.red??(f.rental?Investment.reduction(rental):+$('red').value);
+  return {rental,purchase,red};
+}
+function favoriteDeal({price,sz,furniture,capex,rent}){
+  return {price,sz,furniture,capex,rent};
+}
+function openFav(id){
+  const f=FAVS.find(x=>x.id===id);
+  if(!f)return;
+  const {rental,purchase,red}=favoriteSettings(f);
+  $('rental').value=rental;
+  $('purchase').value=purchase;
+  $('red').value=red;
+  syncPurchaseFields();
+  DEAL[f.code]=favoriteDeal(f);
+  toCase(f.code);
+}
 const {FSTAT}=Favorites;
 $('exportFav').onclick=()=>saveDownload('favoritos.json',Favorites.serialize(FAVS),'application/json');
 $('importFav').onclick=()=>$('favFile').click();
@@ -551,7 +590,15 @@ $('favFile').onchange=async e=>{
     feedback.textContent='⚠️ No se ha importado el archivo. '+(err instanceof SyntaxError?'JSON no válido.':err.message);
   }
 };
-function favMetrics(f){const deal={price:f.price||undefined,sz:f.sz||undefined,furniture:f.furniture||undefined,capex:f.capex||undefined,rent:f.rent||undefined};const e=f.rent?engine(f.code,{deal}):null,b=beRent(f.code,deal),F=FC[f.code],sz=f.sz||+$('sz').value,price=f.price||(F?F[0]*sz:0);return{e,b,price,sz,pm2:price/sz,mk:F?F[0]:null,g:F?gOf(f.code,+$('hz').value)*100:null};}
+function favMetrics(f){
+  const deal=favoriteDeal(f), {rental,purchase,red}=favoriteSettings(f);
+  const e=f.rent?engine(f.code,{deal,purchase,red}):null;
+  const b=beRent(f.code,deal), F=FC[f.code], sz=f.sz||+$('sz').value, price=f.price||(F?F[0]*sz:0);
+  const modality=rental==='rooms'?'Habitaciones o temporada':'Vivienda habitual';
+  const type=purchase==='new'?'Obra nueva':'Segunda mano';
+  return {e,b,price,sz,pm2:price/sz,mk:F?F[0]:null,g:F?gOf(f.code,+$('hz').value)*100:null,
+    description:modality+' / '+type};
+}
 function renderFavs(){const el=$('favList');if(!el)return;$('favCount').textContent=FAVS.length?`(${FAVS.length})`:'';
   $('favStore').textContent=FST.mode==='cloud'?'☁️ Guardados en tu cuenta: los verás en cualquier dispositivo.':'💾 Guardados en este navegador.';
   if(!FAVS.length){el.innerHTML='<div class="hint">Aún no tienes favoritos. Abre un municipio en «🎯 Mi caso», rellena tu piso y pulsa «☆ Guardar en favoritos».</div>';$('favCmp').innerHTML='';return;}
@@ -568,16 +615,17 @@ function renderFavs(){const el=$('favList');if(!el)return;$('favCount').textCont
   const best=(fn,hi=true)=>{const v=M.map(fn).filter(x=>x!=null&&isFinite(x));return v.length?(hi?Math.max(...v):Math.min(...v)):null;};
   const bI=best(x=>x.m.e&&x.m.e.irr),bC=best(x=>x.m.e&&x.m.e.rows[0].cf);
   $('favCmp').innerHTML=`<h3 style="margin:4px 0">⚖️ Comparador</h3><div style="overflow-x:auto"><table class="t cmp"><tr><th></th>${M.map(x=>`<th>${esc(x.r?short(x.r[1]):x.f.code)}</th>`).join('')}</tr>
-   ${row('Precio',x=>fmt(x.m.price)+' €')}${row('€/m² (vs. media)',x=>fmt(x.m.pm2)+(x.m.mk?' ('+P((x.m.pm2/x.m.mk-1)*100)+')':''))}${row('Alquiler',x=>x.f.rent?fmt(x.f.rent)+' €':'—')}${row('Alquiler mínimo',x=>minimum(x.m.b))}
+   ${row('Modalidad / compra',x=>x.m.description)}
+   ${row('Precio',x=>fmt(x.m.price)+' €')}${row('€/m² (vs. media)',x=>fmt(x.m.pm2)+(x.m.mk?' ('+P((x.m.pm2/x.m.mk-1)*100)+')':''))}${row('Alquiler',x=>x.f.rent?fmt(x.f.rent)+' €':'—')}${row('Alquiler mínimo (cuota + gastos, antes de IRPF)',x=>minimum(x.m.b))}
    ${row('Pones',x=>x.m.e?fmt(x.m.e.equity)+' €':'—')}${row('Flujo/mes año 1',x=>x.m.e?`<b style="color:${x.m.e.rows[0].cf===bC?'#0b6b3a':'inherit'}">${fmt(x.m.e.rows[0].cf/12)} €</b>`:'—')}
    ${row('TIR '+$('hz').value+' años',x=>x.m.e?`<b style="color:${x.m.e.irr===bI?'#0b6b3a':'inherit'}">${P(x.m.e.irr)}</b>`:'—')}${row('Cobertura cuota',x=>x.m.e&&x.m.e.dscr!=null?f1(x.m.e.dscr):'—')}
    ${row('Precio previsto/año',x=>P(x.m.g))}${row('Confianza precio',x=>{const F=FC[x.f.code];return F?CONF[F[10]]:'—';})}${row('Estado',x=>FSTAT[x.f.status]||'')}</table></div>
-   <div class="hint">Calculado con los supuestos actuales de «Mi caso» (hipoteca, interés, impuestos, escenario). Verde = mejor.</div>`;}
+   <div class="hint">Cada piso usa su modalidad de alquiler, reducción de IRPF y tipo de compra. Los demás ajustes y los datos ausentes se toman de «Mi caso». Verde = mejor.</div>`;}
 function confirmDel(btn){if(btn.dataset.ok)return true;btn.dataset.ok=1;btn.textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{btn.textContent='Quitar';delete btn.dataset.ok;},3000);return false;}
 /* ---------- motor financiero ---------- */
 const DEAL={};
-function purchaseTax(c,price){
-  return Investment.purchaseTax(c,price,$('purchase').value,$('itp').value,+$('igic').value);
+function purchaseTax(c,price,purchase=$('purchase').value){
+  return Investment.purchaseTax(c,price,purchase,$('itp').value,+$('igic').value);
 }
 function assumptions(c,D,o={}){
   const sz=D.sz||+$('sz').value, price=D.price||FC[c][0]*sz;
@@ -596,8 +644,8 @@ function engine(c,o={}){
   if(!rentM||!FC[c]||!INV[c])return null;
   const H=o.H||+$('hz').value, base=assumptions(c,D,o);
   return Investment.engine({...base,H,rentM,capex:D.capex||0,furniture:D.furniture||0,
-    tax:purchaseTax(c,base.price),oth:+$('gc').value/100,infl:+$('infl').value/100,
-    mtr:+$('mtr').value/100,red:+$('red').value/100,plv:+$('plv').value/100,
+    tax:purchaseTax(c,base.price,o.purchase),oth:+$('gc').value/100,infl:+$('infl').value/100,
+    mtr:+$('mtr').value/100,red:(o.red??+$('red').value)/100,plv:+$('plv').value/100,
     g:o.g??(gOf(c,H)+(o.s||0)*bandOf(c)),rentK:o.rentK,saleK:o.saleK});
 }
 function stress(c){const b=engine(c);if(!b)return[];const T=[['Base',{}],['Escenario pesimista de precio',{s:-1}],['Escenario optimista de precio',{s:1}],['Interés +2 pt (hipoteca variable)',{rate:+$('rate').value+2}],['Vacío 2 meses/año',{vac:2}],['Alquiler −10 %',{rentK:.9}],['Venta −10 % vs. previsto',{saleK:.9}],['Todo adverso a la vez',{s:-1,rate:+$('rate').value+2,vac:2,rentK:.9}]];
@@ -636,7 +684,7 @@ function runCase(){
     o.chips=ch;});
   list.sort((a,b)=>b.score-a.score||b.pop-a.pop);cands=list;
   $('count').textContent=list.length?`(${fmt(list.length)} municipios encajan)`:'';
-  $('caseHint').innerHTML=isCase?'Municipios donde te llega el capital. «Alquiler mínimo» = renta mensual que necesitas para cubrir cuota y gastos. Pulsa uno, <b>introduce el alquiler que esperas conseguir</b> y verás flujos, TIR tras impuestos, estrés e informe. ⚠️ Estimación, no asesoramiento financiero ni fiscal.':'Puntuación 0–100 relativa a los municipios que pasan los filtros. ⚠️ Estimación, no asesoramiento financiero.';
+  $('caseHint').innerHTML=isCase?'Municipios donde te llega el capital. «Alquiler mínimo» = renta mensual que necesitas para cubrir cuota y gastos antes de IRPF. Pulsa uno, <b>introduce el alquiler que esperas conseguir</b> y verás flujos, TIR tras impuestos, estrés e informe. ⚠️ Estimación, no asesoramiento financiero ni fiscal.':'Puntuación 0–100 relativa a los municipios que pasan los filtros. ⚠️ Estimación, no asesoramiento financiero.';
   map.getSource('sc').setData({type:'FeatureCollection',features:list.map(o=>({type:'Feature',geometry:{type:'Point',coordinates:[o.r[3],o.r[4]]},properties:{v:o.score}}))});
   clearMarkers();
   list.slice(0,15).forEach((o,i)=>{const el=document.createElement('div');el.className='mk';el.dataset.c=o.c;el.textContent=i+1;el.onclick=ev=>{ev.stopPropagation();pick(o.c,false);};markers.push(new maplibregl.Marker({element:el}).setLngLat([o.r[3],o.r[4]]).addTo(map));});

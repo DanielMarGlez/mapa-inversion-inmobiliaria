@@ -6,7 +6,7 @@ const Favorites = (() => {
     descartado: '❌ Descartado',
   };
   const numbers = ['price', 'sz', 'rent', 'capex', 'furniture', 'ts', 'upd'];
-  const fields = ['id', 'code', 'status', 'notes', ...numbers];
+  const fields = ['id', 'code', 'status', 'notes', 'rental', 'purchase', 'red', ...numbers];
   function serialize(items) {
     return JSON.stringify({ items }, ['items', ...fields], 2);
   }
@@ -27,6 +27,9 @@ const Favorites = (() => {
         typeof f.status !== 'string' ||
         !Object.hasOwn(FSTAT, f.status) ||
         typeof f.notes !== 'string' ||
+        ('rental' in f && !['home', 'rooms'].includes(f.rental)) ||
+        ('purchase' in f && !['used', 'new'].includes(f.purchase)) ||
+        ('red' in f && ![0, 50, 60, 70, 90, 100].includes(f.red)) ||
         numbers.some((k) => f[k] != null && (!Number.isFinite(f[k]) || f[k] < 0))
       )
         throw Error('Favorito no válido en posición ' + (index + 1));

@@ -54,8 +54,8 @@ const Investment = (() => {
     51: 18,
     52: 19,
   };
-  // Tipos orientativos o primer tramo. Valencia e IGIC usan supuestos editables.
-  const ITP = [null, 7, 8, 8, 8, 6.5, 9, 8, 9, 10, 10, 8, 8, 6, 7.75, 6, 4, 7, 3, 3];
+  // Tipos generales o primer tramo. Comunitat Valenciana desde junio de 2026.
+  const ITP = [null, 7, 8, 8, 8, 6.5, 9, 8, 9, 10, 9, 8, 8, 6, 7.75, 6, 4, 7, 3, 3];
   const AJD = [
     null,
     1.2,
@@ -79,7 +79,7 @@ const Investment = (() => {
     0.25,
   ];
 
-  function purchaseTax(code, price, type, override = 'auto', igic = 6.5) {
+  function purchaseTax(code, price, type, override = 'auto', igic = 7) {
     const ca = PCA[code.slice(0, 2)];
     if (type === 'new') {
       const canarias = ca === 5;
